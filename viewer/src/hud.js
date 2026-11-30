@@ -4,6 +4,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 export class Hud {
   constructor() {
     this.badge = document.getElementById('badge');
+    this.hintEl = document.getElementById('hint');
     this.toastEl = document.getElementById('toast');
     this.errorEl = document.getElementById('error');
     this.loadingEl = document.getElementById('loading');
@@ -11,6 +12,8 @@ export class Hud {
     this.title = '';
     this.rendererVersion = '';
   }
+
+  setHint(text) { if (this.hintEl) this.hintEl.textContent = text; }
 
   ready() { this.loadingEl.classList.add('hidden'); }
 

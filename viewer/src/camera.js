@@ -77,6 +77,9 @@ export function createCameraRig(sceneCfg, dom, physics = null) {
       .addScaledVector(right, fx * walkSpeed * dt);
   }
 
+  let externalPose = null;                 // Rapier 角色控制器提供的视点位姿
+  function setExternalPose(v) { externalPose = v; }
+
   function update(dt) {
     // 相机缓动优先（moveCamera 交互）
     if (tween) {
@@ -104,8 +107,11 @@ export function createCameraRig(sceneCfg, dom, physics = null) {
       // 轨道防穿模：拉回 + 双端离地（在 controls.update 之后执行，下一帧生效）
       if (physics?.enabled) physics.clampOrbit(cam, controls.target, controls.minDistance);
     } else {
-      // walk：滑墙 + 地形跟随 + 台阶限制
-      if (kv) {
+      // walk：外部位姿优先（Rapier 角色控制器，含重力/跳跃/推挤）
+      if (externalPose) {
+        cam.position.copy(externalPose);
+      } else if (kv) {
+        // 内置回退：滑墙 + 地形跟随 + 台阶限制
         if (physics?.enabled) {
           const mv = physics.moveWithCollision(cam.position, kv);
           const prevX = cam.position.x, prevZ = cam.position.z;
@@ -130,7 +136,10 @@ export function createCameraRig(sceneCfg, dom, physics = null) {
 
   function resize(w, h) { cam.aspect = w / h; cam.updateProjectionMatrix(); }
 
-  return { camera: cam, keys, enableKeyboardMove, tweenCamera, update, resize };
+  return {
+    camera: cam, keys, enableKeyboardMove, tweenCamera, update, resize, setExternalPose,
+    get yaw() { return walk ? walk.yaw : 0; }   // Rapier 移动方向 = 视线朝向
+  };
 }
 
 const easeInOut = t => t * t * (3 - 2 * t);

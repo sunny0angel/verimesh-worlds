@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const files = process.argv.slice(2).length
   ? process.argv.slice(2)
-  : ['worlds/ink-poem/world.json', 'worlds/glb-demo/world.json'];
+  : ['worlds/ink-poem/world.json', 'worlds/glb-demo/world.json', 'worlds/splat-demo/world.json'];
 
 for (const f of files) {
   const p = join(root, f);
@@ -18,7 +18,13 @@ for (const f of files) {
   const dir = dirname(p);
   let changed = false;
   const jobs = [];
-  if (m.scene?.source?.kind === 'asset') jobs.push(['scene.source', m.scene.source, join(dir, m.scene.source.fallbackUrl)]);
+  if (m.scene?.source?.kind === 'asset' || m.scene?.source?.kind === 'splat') {
+    jobs.push(['scene.source', m.scene.source, join(dir, m.scene.source.fallbackUrl)]);
+  }
+  const layers = m.scene?.layers ?? [];
+  layers.forEach((lyr, i) => {
+    if (lyr.kind === 'asset' || lyr.kind === 'splat') jobs.push([`layers[${i}]`, lyr, join(dir, lyr.fallbackUrl)]);
+  });
   for (const a of m.assets ?? []) jobs.push([a.path, a, join(dir, a.path)]);
 
   for (const [label, ref, file] of jobs) {

@@ -1,0 +1,122 @@
+{
+  "$schema": "../../spec/world-v0.1.md",
+  "type": "VeriMeshWorld",
+  "protocolVersion": "0.2",
+  "id": "vmw:splat-grove@0.2.0",
+  "title": "泼墨林 · Splat Grove",
+  "description": "高斯泼溅演示世界：程序化生成的 15840 颗泼溅组成 12 棵水墨树，落在墨境山水中。资产经 SHA-256 内容寻址。",
+  "locale": [
+    "zh"
+  ],
+  "scene": {
+    "layers": [
+      {
+        "kind": "procedural",
+        "generator": "ink-landscape",
+        "seed": 7,
+        "params": {
+          "ridges": 2,
+          "sealText": "泼墨成林"
+        }
+      },
+      {
+        "kind": "splat",
+        "format": "splat",
+        "hash": "sha256:f89ceba3ae2269dbb0b6cb8896e01810a0f58d42dec681dd244986b74a5122c9",
+        "fallbackUrl": "grove.splat",
+        "collider": null,
+        "bytes": 506880
+      }
+    ],
+    "environment": {
+      "background": "#f4efe4",
+      "fog": {
+        "color": "#f4efe4",
+        "near": 9,
+        "far": 34
+      },
+      "lighting": {
+        "preset": "soft-studio",
+        "intensity": 1
+      }
+    },
+    "camera": {
+      "mode": "walk",
+      "spawn": {
+        "position": [
+          3.5,
+          1.7,
+          6.5
+        ],
+        "lookAt": [
+          0,
+          1.4,
+          0
+        ]
+      }
+    },
+    "physics": {
+      "enabled": true,
+      "engine": "rapier",
+      "radius": 0.35,
+      "stepHeight": 0.35,
+      "gravity": [
+        0,
+        -9.81,
+        0
+      ]
+    },
+    "render": {
+      "style": "ink",
+      "postprocessing": [
+        "ink-outline",
+        "paper-grain"
+      ],
+      "pinnedRenderer": {
+        "engine": "three",
+        "version": "0.187.0"
+      }
+    }
+  },
+  "player": {
+    "eyeHeight": 1.7,
+    "walkSpeed": 2.6,
+    "jumpSpeed": 4.8
+  },
+  "interactions": [
+    {
+      "id": "seal-read",
+      "target": "node:seal",
+      "trigger": "click",
+      "action": "showText",
+      "payload": {
+        "text": "泼墨成林 —— 万点成林，皆自一处种子里来。",
+        "position": "center",
+        "duration": 5
+      }
+    },
+    {
+      "id": "walk",
+      "target": "world",
+      "trigger": "keyboard",
+      "action": "move",
+      "payload": {
+        "keys": "wasd",
+        "speed": 2.6
+      }
+    }
+  ],
+  "assets": [],
+  "moderation": {
+    "rating": "all",
+    "aiReviewed": true,
+    "reviewers": [],
+    "policy": "spec/world-v0.1.md"
+  },
+  "publisher": {
+    "siteId": "pending",
+    "name": "AI Forward",
+    "sig": null
+  },
+  "createdAt": "2026-12-01T00:00:00Z"
+}

@@ -27,7 +27,9 @@
 {
   "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+    "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/+esm",
+    "@mkkellogg/gaussian-splats-3d": "https://esm.sh/@mkkellogg/gaussian-splats-3d@0.4.7?external=three"
   }
 }
 </script>
@@ -37,7 +39,7 @@
   <div id="loading">正在再现世界 …</div>
   <div id="error" class="hud hidden"></div>
   <div id="badge" class="hud"></div>
-  <div id="hint" class="hud">拖拽旋转 · 滚轮缩放 · 点击场景元素 · WASD 移动</div>
+  <div id="hint" class="hud">拖拽 · WASD · 空格 · 点击场景元素</div>
   <div id="toast" class="hud"></div>
   <script type="module" src="./src/main.js"></script>
 </body>

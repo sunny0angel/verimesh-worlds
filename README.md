@@ -15,8 +15,9 @@ GitHub Pages：**https://sunny0angel.github.io/verimesh-worlds/viewer/**
 
 | 世界 | 链接参数 | 证明什么 |
 |---|---|---|
-| 墨境 · 行路有光 | `?world=../worlds/ink-poem/world.json`（默认） | **零资产可复现**：程序化生成器 + seed，任何设备算出同一座山 |
-| 朱门 · 鸟居 | `?world=../worlds/glb-demo/world.json` | **资产可校验**：GLB 经 SHA-256 内容寻址，篡改即拒绝渲染 |
+| 墨境 · 行路有光 | `?world=../worlds/ink-poem/world.json`（默认） | **零资产 + 游戏物理**：程序化山水，Rapier 角色控制器（重力/跳跃/推动墨石） |
+| 朱门 · 鸟居 | `?world=../worlds/glb-demo/world.json` | **GLB + 哈希校验 + builtin 碰撞**：SHA-256 内容寻址，篡改即拒绝渲染；v0.1 兼容样本 |
+| 泼墨林 · Splat Grove | `?world=../worlds/splat-demo/world.json` | **高斯泼溅**：程序化 15840 颗泼溅组成水墨树林，落在分层场景中 |
 
 左上角徽章实时显示完整性校验状态（L1 = 资产哈希逐字节比对）。
 
@@ -72,6 +73,7 @@ verimesh-worlds/
 
 - **v0.1.0**：规范 + 参考查看器 + 两个演示世界（程序化墨境 / GLB 哈希校验）。
 - **v0.1.1**：相机物理碰撞——`scene.physics` 声明式字段；WASD 滑墙、walk 地形跟随与台阶限制、orbit 相机拉回（遇山自动拉近，不再穿模）；雾气等装饰网格可标记 `noCollide`。
+- **v0.2.0**：**游戏级物理 + 高斯泼溅**——`scene.layers` 多层来源；`splat` 资产类型（程序化 .splat 生成器）；`physics.engine: "rapier"`（WASM 角色控制器：重力、跳跃、自动跨步、贴地、推动刚体）；`player` / `props` 字段（可推的墨石与圆球）；`layers[].collider` 解析碰撞体。v0.1 manifest 与 builtin 引擎完全兼容。
 
 ## 许可
 

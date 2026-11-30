@@ -1,12 +1,14 @@
 // VeriMesh Worlds 参考查看器 — 主入口
-// 流程：加载 manifest → schema 校验 → 构建场景 → 应用相机/风格
-//      → 异步资产校验（L1 哈希）→ 绑定声明式交互 → 渲染循环
+// 流程：加载 manifest → schema 校验 → 构建场景（多层/泼溅）
+//      → 物理引擎选择（builtin 射线 | rapier WASM）→ 异步资产校验（L1）
+//      → 绑定声明式交互 → 渲染循环
 // 任何校验失败：拒绝渲染并显示原因（fail-closed）。
 import * as THREE from 'three';
 import { loadManifest } from './manifest.js';
 import { verifyWorldAssets } from './verify.js';
 import { buildScene } from './scene.js';
 import { createPhysics } from './physics.js';
+import { createRapierPhysics } from './physics-rapier.js';
 import { createCameraRig } from './camera.js';
 import { bindInteractions } from './interactions.js';
 import { createComposer } from './ink.js';
@@ -26,19 +28,41 @@ try {
   document.getElementById('app').appendChild(renderer.domElement);
 
   const { scene, nodes, root, animations } = await buildScene(manifest, baseDir);
-  const physics = createPhysics({ scene, cfg: manifest.scene.physics });
-  const rig = createCameraRig(manifest.scene, renderer.domElement, physics);
+
+  // —— 物理引擎选择 ——
+  //   builtin：射线碰撞（滑墙/地形跟随/轨道拉回），零加载成本
+  //   rapier ：WASM 游戏级物理（角色控制器/重力/跳跃/动态道具），按需加载
+  const engine = manifest.scene.physics?.engine ?? 'builtin';
+  let builtinPhysics = null;
+  let rapier = null;
+  if (engine === 'rapier') {
+    rapier = await createRapierPhysics({
+      scene,
+      cfg: manifest.scene.physics,
+      playerCfg: manifest.player,
+      propsCfg: manifest.props,
+      spawn: manifest.scene.camera.spawn.position
+    });
+  } else {
+    builtinPhysics = createPhysics({ scene, cfg: manifest.scene.physics });
+  }
+
+  const rig = createCameraRig(manifest.scene, renderer.domElement, builtinPhysics);
   const composer = createComposer(renderer, scene, rig.camera, manifest.scene.render.style);
   composer.resize(innerWidth, innerHeight);
 
   hud.setRendererVersion(manifest.scene.render.pinnedRenderer.version);
+  const isWalkRapier = engine === 'rapier' && manifest.scene.camera.mode === 'walk';
+  hud.setHint(isWalkRapier
+    ? '拖拽转视角 · WASD 移动 · 空格跳 · 点击场景元素'
+    : '拖拽旋转 · 滚轮缩放 · 点击场景元素 · WASD 移动');
 
-  // 资产校验异步进行，不阻塞首帧；失败会在徽章标红并终止后续加载使用
+  // 资产校验异步进行，不阻塞首帧；失败会在徽章标红
   verifyWorldAssets(manifest, baseDir)
     .then(r => hud.setVerify(r))
     .catch(e => hud.verifyFailed(e.message));
 
-  // GLB 动画预留（v0.1 交互 DSL 已含 playAnimation）
+  // GLB 动画（交互 DSL playAnimation）
   let mixer = null;
   const hooks = {
     getClips: () => animations,
@@ -63,12 +87,16 @@ try {
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta();
+    // 引擎先算位姿，相机同帧跟随（零滞后）
+    if (rapier) {
+      const pose = rapier.update(dt, { keys: rig.keys, yaw: rig.yaw });
+      if (isWalkRapier) rig.setExternalPose(pose.eye);
+    }
     rig.update(dt);
     interactions.update(dt);
     mixer?.update(dt);
     composer.render();
   });
-
 } catch (e) {
   hud.fatal(e);
 }

@@ -53,13 +53,22 @@ export function bindInteractions({ manifest, rig, nodes, dom, hud, hooks }) {
   }
 
   // —— keyboard（move）——
-  const keyMap = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd' };
+  // 键位始终收集：builtin 移动 / Rapier 角色 / 跳跃共用同一按键状态
+  const keyMap = {
+    KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd',
+    ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd',
+    Space: 'jump'
+  };
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') e.preventDefault();
+    const k = keyMap[e.code]; if (k) rig.keys.add(k);
+  });
+  window.addEventListener('keyup', e => { const k = keyMap[e.code]; if (k) rig.keys.delete(k); });
+  // builtin 引擎的移动速度由 "move" 交互声明；rapier 引擎使用 player.walkSpeed
   for (const it of ofTrigger('keyboard')) {
     if (it.action !== 'move') continue;
     rig.enableKeyboardMove(it.payload.speed ?? 2.2);
-    window.addEventListener('keydown', e => { const k = keyMap[e.code]; if (k) rig.keys.add(k); });
-    window.addEventListener('keyup', e => { const k = keyMap[e.code]; if (k) rig.keys.delete(k); });
-    break; // 一个世界一个移动规则
+    break;
   }
 
   // —— proximity（showText）——

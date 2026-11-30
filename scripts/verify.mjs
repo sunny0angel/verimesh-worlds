@@ -26,7 +26,13 @@ for (const f of files) {
 
   const dir = dirname(p);
   const jobs = [];
-  if (m.scene.source.kind === 'asset') jobs.push(['scene.source', m.scene.source, join(dir, m.scene.source.fallbackUrl)]);
+  if (m.scene.source && (m.scene.source.kind === 'asset' || m.scene.source.kind === 'splat')) {
+    jobs.push(['scene.source', m.scene.source, join(dir, m.scene.source.fallbackUrl)]);
+  }
+  const layers = m.scene.layers ?? [];
+  layers.forEach((lyr, i) => {
+    if (lyr.kind === 'asset' || lyr.kind === 'splat') jobs.push([`layers[${i}]`, lyr, join(dir, lyr.fallbackUrl)]);
+  });
   for (const a of m.assets ?? []) jobs.push([a.path, a, join(dir, a.path)]);
 
   for (const [label, ref, file] of jobs) {
@@ -48,6 +54,10 @@ for (const f of files) {
       catch (e) { console.error(`  ✗ GLB JSON chunk 解析失败: ${e.message}`); failed = true; continue; }
       if (json.asset?.version !== '2.0') { console.error('  ✗ GLB asset.version ≠ 2.0'); failed = true; continue; }
       console.log(`  ✓ GLB 结构合法（${json.nodes?.length ?? 0} 节点, ${json.meshes?.length ?? 0} 网格）`);
+    } else if (file.endsWith('.splat')) {
+      const size = readFileSync(file).length;
+      if (size % 32 !== 0) { console.error('  ✗ .splat 尺寸非法（非 32 的倍数）'); failed = true; continue; }
+      console.log(`  ✓ .splat 结构合法（${size / 32} 泼溅 × 32B）`);
     }
   }
 }

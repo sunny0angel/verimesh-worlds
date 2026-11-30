@@ -33,7 +33,9 @@
 | `scene.source` | object | ✅ | 场景来源，`kind: "procedural"` 或 `"asset"` |
 | `scene.environment` | object | ✅ | `background`(#RRGGBB)、`fog{color,near,far}`、`lighting{preset,intensity}` |
 | `scene.camera` | object | ✅ | `mode: orbit\|walk`、`spawn{position,lookAt}`、可选 `limits{minDistance,maxDistance}` |
-| `scene.physics` | object | ⬜ | `enabled`、`radius`(0~2)、`eyeHeight`(0.5~3)、`stepHeight`(0~1)、`groundY`——相机碰撞：地形跟随 / 滑墙 / 轨道拉回 |
+| `scene.physics` | object | ⬜ | `enabled`、`engine`(builtin\|rapier, v0.2)、`gravity`([x,y,z], v0.2)、`radius`(0~2)、`eyeHeight`(0.5~3)、`stepHeight`(0~1)、`groundY` |
+| `player` | object | ⬜ (v0.2) | 角色参数：`eyeHeight`、`walkSpeed`、`jumpSpeed`——engine:rapier 时生效 |
+| `props[]` | object | ⬜ (v0.2) | 动态刚体道具：`shape: box\|sphere`、`size`/`radius`、`position`、`mass`、`color?`、`name?`（≤32 个，仅 engine:rapier） |
 | `scene.render` | object | ✅ | `style: ink\|standard`、`postprocessing[]`、`pinnedRenderer{engine,version}` |
 | `interactions[]` | array | ✅ | 声明式交互（见 §5） |
 | `assets[]` | array | ⬜ | 附加资产 `{path, hash, bytes}`，hash 为 `sha256:<64hex>` |
@@ -47,6 +49,12 @@
 |---|---|---|
 | `procedural` | `generator`（白名单内）、`seed`（整数）、`params`（对象） | **零资产可复现**：确定性生成器 + 种子，任何设备算出同一几何 |
 | `asset` | `format:"glb"`、`hash`、`fallbackUrl`、可选 `bytes` | **资产可校验**：加载前逐字节比对 SHA-256 |
+| `splat`（v0.2） | `hash`、`fallbackUrl`、可选 `collider` | **高斯泼溅资产**：.splat 格式（antimatter15，32B/泼溅），可选解析碰撞体（box/sphere/cylinder） |
+
+### 2.1A 场景分层（v0.2）
+
+`scene.layers[]`（1~8 个，按序叠加渲染）替代单 `scene.source`，元素即上表来源。典型组合：
+程序化山水打底 + 泼溅林中层 + GLB 焦点物。`scene.source` 仍被完整支持（等价于单层 layers）。
 
 新增生成器 = 在 `shared/schema.js` 白名单登记 + 提供确定性实现 + 升 `pinnedRenderer.version`。
 
@@ -110,3 +118,4 @@
 
 - **0.1（2026-12-01）**：初版。`procedural`/`asset` 双路径、L1 完整性、交互 DSL v0.1、moderation 字段。
 - **0.1 rev.2（2026-12-01）**：新增可选 `scene.physics`（碰撞半径 / 眼高 / 台阶高 / 默认地面）。查看器实现：WASD 滑墙（射线解析 + 沿墙面滑动）、walk 地形跟随与台阶限制、orbit 相机拉回与双端离地钳制。`userData.noCollide` 网格不参与碰撞。向后兼容（纯可选字段）。
+- **0.2（2026-12-01）**：游戏级物理 + 高斯泼溅。`scene.layers` 多层来源；`splat` 来源类型（antimatter15 格式）；`physics.engine: "rapier"`（WASM，角色控制器：重力/跳跃/自动跨步/贴地/推动刚体）与 `physics.gravity`；`player` 角色参数；`props` 动态刚体道具；`layers[].collider` 解析碰撞体。`builtin` 引擎与 0.1 manifest 保持完全兼容。

@@ -1,8 +1,13 @@
 // 场景构建：manifest → THREE.Scene
-// procedural 路径：确定性生成器（同 seed 同参数 → 同几何）
-// asset 路径：GLB 加载（哈希校验在 verify.js，渲染前不依赖 URL 信任）
+// v0.1：scene.source 单来源（procedural / asset）
+// v0.2：scene.layers 多层来源，按序叠加（procedural / asset / splat）
+//       splat 层经 @mkkellogg/gaussian-splats-3d DropInViewer 集成，
+//       esm.sh ?external=three 保证其内部 three 与本查看器钉定版本为同一实例。
+// 哈希校验在 verify.js（渲染前不依赖 URL 信任）。
 import * as THREE from 'three';
 import { resolveUrl } from './manifest.js';
+
+const GS3D_URL = 'https://esm.sh/@mkkellogg/gaussian-splats-3d@0.4.7?external=three';
 
 // —— 确定性随机（mulberry32）——
 function mulberry32(seed) {
@@ -71,7 +76,7 @@ function buildInkLandscape(seed, params, nodes) {
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     const baseZ = -(4.5 + i * 4.2);
-    const amp = 0.9 + (ridges - 1 - i) * 1.15;          // 越近越高
+    const amp = 0.9 + (ridges - 1 - i) * 1.15;
     const cLow = new THREE.Color(palette[Math.min(ridges - 1 - i, palette.length - 1)]);
     const cHigh = cLow.clone().lerp(paper, 0.55);
     const colors = new Float32Array(pos.count * 3);
@@ -92,7 +97,7 @@ function buildInkLandscape(seed, params, nodes) {
     group.add(mesh);
   }
 
-  // 雾气带：山与山之间，增加纵深
+  // 雾气带：装饰，不参与碰撞
   for (let i = 0; i < ridges - 1; i++) {
     const mist = new THREE.Mesh(
       new THREE.PlaneGeometry(90, 2.2),
@@ -101,7 +106,7 @@ function buildInkLandscape(seed, params, nodes) {
     mist.rotation.x = -Math.PI / 2;
     mist.position.set(0, 0.55, -(6.6 + i * 4.2));
     mist.name = `mist-${i}`;
-    mist.userData.noCollide = true;   // 装饰性雾气不参与碰撞
+    mist.userData.noCollide = true;
     group.add(mist);
   }
 
@@ -170,25 +175,46 @@ function applyEnvironment(scene, env) {
   scene.add(hemi, dir);
 }
 
-export async function buildScene(manifest, baseDir) {
-  const scene = new THREE.Scene();
-  const nodes = new Map();
-  const src = manifest.scene.source;
-  let root, animations = [];
-
+// 单层构建 → { object3d, animations }
+async function buildLayer(src, baseDir, nodes) {
   if (src.kind === 'procedural') {
     const impl = GENERATOR_IMPL[src.generator];
     if (!impl) throw new Error(`查看器未实现生成器 "${src.generator}"（fail-closed，不降级）`);
-    root = impl(src.seed, src.params ?? {}, nodes);
-  } else {
+    return { object3d: impl(src.seed, src.params ?? {}, nodes), animations: [] };
+  }
+  if (src.kind === 'asset') {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const gltf = await new GLTFLoader().loadAsync(resolveUrl(baseDir, src.fallbackUrl));
-    root = gltf.scene;
-    animations = gltf.animations ?? [];
-    root.traverse(o => { if (o.name) nodes.set(o.name, o); });
+    gltf.scene.traverse(o => { if (o.name) nodes.set(o.name, o); });
+    return { object3d: gltf.scene, animations: gltf.animations ?? [] };
+  }
+  if (src.kind === 'splat') {
+    const GS3D = await import(GS3D_URL);
+    const dropIn = new GS3D.DropInViewer({ gpuAcceleratedSort: false, sharedMemoryForWorkers: false });
+    dropIn.userData.noCollide = true;    // 泼溅网格不参与射线碰撞（碰撞走 layers[].collider）
+    await dropIn.addSplatScene(resolveUrl(baseDir, src.fallbackUrl), {
+      showLoadingUI: false,
+      progressiveBuild: false,
+      format: 'splat'
+    });
+    return { object3d: dropIn, animations: [] };
+  }
+  throw new Error(`未知场景来源 kind: ${src.kind}`);
+}
+
+export async function buildScene(manifest, baseDir) {
+  const scene = new THREE.Scene();
+  const nodes = new Map();
+  const sources = Array.isArray(manifest.scene.layers) ? manifest.scene.layers : [manifest.scene.source];
+  let root = null, animations = [];
+
+  for (const src of sources) {
+    const layer = await buildLayer(src, baseDir, nodes);
+    scene.add(layer.object3d);
+    if (src.kind === 'asset') { root = layer.object3d; animations = layer.animations; }
+    else if (!root) root = layer.object3d;
   }
 
-  scene.add(root);
   applyEnvironment(scene, manifest.scene.environment);
   return { scene, nodes, root, animations };
 }

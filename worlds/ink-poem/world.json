@@ -1,10 +1,10 @@
 {
   "$schema": "../../spec/world-v0.1.md",
   "type": "VeriMeshWorld",
-  "protocolVersion": "0.1",
-  "id": "vmw:ink-poem@0.1.0",
+  "protocolVersion": "0.2",
+  "id": "vmw:ink-poem@0.2.0",
   "title": "墨境 · 行路有光",
-  "description": "程序化生成的水墨山景演示世界。零外部资产——仅凭 seed 与参数，任何设备都能复现同一个场景。",
+  "description": "程序化生成的水墨山景世界。零外部资产——仅凭 seed 与参数，任何设备都能复现同一个场景。v0.2：Rapier 角色控制器，可行走、跳跃、推动墨石。",
   "locale": ["zh"],
   "scene": {
     "source": {
@@ -19,15 +19,15 @@
       "lighting": { "preset": "soft-studio", "intensity": 1.0 }
     },
     "camera": {
-      "mode": "orbit",
-      "spawn": { "position": [0, 1.7, 5], "lookAt": [0, 1, 0] },
-      "limits": { "minDistance": 1.5, "maxDistance": 14 }
+      "mode": "walk",
+      "spawn": { "position": [0, 1.7, 5], "lookAt": [0, 1.2, 0] }
     },
     "physics": {
       "enabled": true,
-      "radius": 0.45,
-      "eyeHeight": 1.7,
-      "stepHeight": 0.35
+      "engine": "rapier",
+      "radius": 0.35,
+      "stepHeight": 0.35,
+      "gravity": [0, -9.81, 0]
     },
     "render": {
       "style": "ink",
@@ -35,6 +35,16 @@
       "pinnedRenderer": { "engine": "three", "version": "0.187.0" }
     }
   },
+  "player": {
+    "eyeHeight": 1.7,
+    "walkSpeed": 2.6,
+    "jumpSpeed": 4.8
+  },
+  "props": [
+    { "shape": "box", "size": [0.6, 0.6, 0.6], "position": [-1.6, 0.3, 2.6], "mass": 2, "color": "#565350", "name": "stone-1" },
+    { "shape": "box", "size": [0.5, 0.5, 0.5], "position": [-2.3, 0.25, 3.4], "mass": 1.2, "color": "#6c6862", "name": "stone-2" },
+    { "shape": "sphere", "radius": 0.3, "position": [-0.9, 0.3, 3.6], "mass": 1, "color": "#8a5a1a", "name": "orb" }
+  ],
   "interactions": [
     {
       "id": "seal-read",
@@ -48,14 +58,7 @@
       "target": "world",
       "trigger": "keyboard",
       "action": "move",
-      "payload": { "keys": "wasd", "speed": 2.2 }
-    },
-    {
-      "id": "view-mountain",
-      "target": "node:mountain",
-      "trigger": "click",
-      "action": "moveCamera",
-      "payload": { "to": [0, 2.2, 6.5], "duration": 1.4 }
+      "payload": { "keys": "wasd", "speed": 2.6 }
     }
   ],
   "assets": [],
