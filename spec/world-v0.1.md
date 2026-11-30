@@ -33,6 +33,7 @@
 | `scene.source` | object | ✅ | 场景来源，`kind: "procedural"` 或 `"asset"` |
 | `scene.environment` | object | ✅ | `background`(#RRGGBB)、`fog{color,near,far}`、`lighting{preset,intensity}` |
 | `scene.camera` | object | ✅ | `mode: orbit\|walk`、`spawn{position,lookAt}`、可选 `limits{minDistance,maxDistance}` |
+| `scene.physics` | object | ⬜ | `enabled`、`radius`(0~2)、`eyeHeight`(0.5~3)、`stepHeight`(0~1)、`groundY`——相机碰撞：地形跟随 / 滑墙 / 轨道拉回 |
 | `scene.render` | object | ✅ | `style: ink\|standard`、`postprocessing[]`、`pinnedRenderer{engine,version}` |
 | `interactions[]` | array | ✅ | 声明式交互（见 §5） |
 | `assets[]` | array | ⬜ | 附加资产 `{path, hash, bytes}`，hash 为 `sha256:<64hex>` |
@@ -108,3 +109,4 @@
 ## 9. 变更记录
 
 - **0.1（2026-12-01）**：初版。`procedural`/`asset` 双路径、L1 完整性、交互 DSL v0.1、moderation 字段。
+- **0.1 rev.2（2026-12-01）**：新增可选 `scene.physics`（碰撞半径 / 眼高 / 台阶高 / 默认地面）。查看器实现：WASD 滑墙（射线解析 + 沿墙面滑动）、walk 地形跟随与台阶限制、orbit 相机拉回与双端离地钳制。`userData.noCollide` 网格不参与碰撞。向后兼容（纯可选字段）。

@@ -68,6 +68,11 @@ verimesh-worlds/
 - **v0.3**：聚合器索引复用（世界目录接入 VeriMesh Layer 3/5）、在场心跳字段
 - **远期**：高斯泼溅资产路径（glTF KHR_gaussian_splatting）、高斯泼溅查看器、Open User Manifest 身份互通
 
+## 变更记录
+
+- **v0.1.0**：规范 + 参考查看器 + 两个演示世界（程序化墨境 / GLB 哈希校验）。
+- **v0.1.1**：相机物理碰撞——`scene.physics` 声明式字段；WASD 滑墙、walk 地形跟随与台阶限制、orbit 相机拉回（遇山自动拉近，不再穿模）；雾气等装饰网格可标记 `noCollide`。
+
 ## 许可
 
 MIT — 见 [LICENSE](LICENSE)

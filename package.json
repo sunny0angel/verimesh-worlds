@@ -1,6 +1,6 @@
 {
   "name": "verimesh-worlds",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "VeriMesh Worlds v0.1 — verifiable, reproducible 3D worlds in the browser (World Manifest + reference viewer)",
   "scripts": {

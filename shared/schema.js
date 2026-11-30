@@ -82,6 +82,18 @@ export function validateWorld(m) {
       const pr = r.pinnedRenderer;
       need(isObj(pr) && pr.engine === 'three' && isStr(pr.version) && VERSION_RE.test(pr.version), 'render.pinnedRenderer 必须为 { engine:"three", version:"x.y.z" }');
     }
+    // ---- physics（v0.1 rev.2 新增，可选）----
+    if (s.physics !== undefined) {
+      const ph = s.physics;
+      need(isObj(ph), 'scene.physics 必须是对象');
+      if (isObj(ph)) {
+        need(typeof ph.enabled === 'boolean', 'physics.enabled 必须是布尔值');
+        if (ph.radius !== undefined) need(isNum(ph.radius) && ph.radius > 0 && ph.radius < 2, 'physics.radius 必须是 0~2 之间的数字');
+        if (ph.eyeHeight !== undefined) need(isNum(ph.eyeHeight) && ph.eyeHeight > 0.5 && ph.eyeHeight < 3, 'physics.eyeHeight 必须是 0.5~3 之间的数字');
+        if (ph.stepHeight !== undefined) need(isNum(ph.stepHeight) && ph.stepHeight >= 0 && ph.stepHeight <= 1, 'physics.stepHeight 必须是 0~1 之间的数字');
+        if (ph.groundY !== undefined) need(isNum(ph.groundY), 'physics.groundY 必须是数字');
+      }
+    }
   }
 
   // ---- interactions ----

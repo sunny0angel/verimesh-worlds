@@ -1,9 +1,10 @@
 // 相机系统：orbit（OrbitControls）与 walk（拖拽视角 + WASD）
 // 键盘移动由 interactions.js 声明的 "move" 交互启用（rig.enableKeyboardMove）
+// 传入 physics 时：WASD 走碰撞解析（滑墙），orbit 每帧做拉回 + 离地钳制
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-export function createCameraRig(sceneCfg, dom) {
+export function createCameraRig(sceneCfg, dom, physics = null) {
   const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
   const c = sceneCfg.camera;
   cam.position.set(...c.spawn.position);
@@ -22,6 +23,7 @@ export function createCameraRig(sceneCfg, dom) {
       controls.minDistance = c.limits.minDistance;
       controls.maxDistance = c.limits.maxDistance;
     }
+    if (physics?.enabled) controls.maxPolarAngle = 1.48;  // 禁止钻到地平线以下
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.update();
@@ -53,8 +55,30 @@ export function createCameraRig(sceneCfg, dom) {
     if (controls) controls.enabled = false;
   }
 
+  // 由 keys 计算本帧期望的水平位移
+  function keyboardDelta(dt) {
+    if (walkSpeed <= 0 || !keys.size) return null;
+    let fz = 0, fx = 0;
+    if (keys.has('w')) fz += 1;
+    if (keys.has('s')) fz -= 1;
+    if (keys.has('d')) fx += 1;
+    if (keys.has('a')) fx -= 1;
+    if (!fz && !fx) return null;
+    const forward = new THREE.Vector3(), right = new THREE.Vector3();
+    if (controls) {
+      cam.getWorldDirection(forward); forward.y = 0; forward.normalize();
+      right.crossVectors(forward, new THREE.Vector3(0, 1, 0));
+    } else {
+      forward.set(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw));
+      right.crossVectors(forward, new THREE.Vector3(0, 1, 0));
+    }
+    return new THREE.Vector3()
+      .addScaledVector(forward, fz * walkSpeed * dt)
+      .addScaledVector(right, fx * walkSpeed * dt);
+  }
+
   function update(dt) {
-    // 相机缓动优先
+    // 相机缓动优先（moveCamera 交互）
     if (tween) {
       tween.t += dt;
       const k = easeInOut(Math.min(1, tween.t / tween.duration));
@@ -67,30 +91,37 @@ export function createCameraRig(sceneCfg, dom) {
       return;
     }
 
-    // 键盘移动（orbit 模式连 target 一起平移；walk 模式仅移相机）
-    if (walkSpeed > 0 && keys.size) {
-      let fz = 0, fx = 0;
-      if (keys.has('w')) fz += 1;
-      if (keys.has('s')) fz -= 1;
-      if (keys.has('d')) fx += 1;
-      if (keys.has('a')) fx -= 1;
-      const forward = new THREE.Vector3(), right = new THREE.Vector3();
-      if (controls) {
-        cam.getWorldDirection(forward); forward.y = 0; forward.normalize();
-        right.crossVectors(forward, new THREE.Vector3(0, 1, 0));
-      } else {
-        forward.set(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw));
-        right.crossVectors(forward, new THREE.Vector3(0, 1, 0));
-      }
-      const delta = new THREE.Vector3()
-        .addScaledVector(forward, fz * walkSpeed * dt)
-        .addScaledVector(right, fx * walkSpeed * dt);
-      cam.position.add(delta);
-      if (controls) controls.target.add(delta);
-    }
+    const kv = keyboardDelta(dt);
 
-    if (controls) controls.update();
-    else {
+    if (controls) {
+      // orbit：WASD 同时平移相机与观察点（经碰撞解析）
+      if (kv) {
+        const mv = physics?.enabled ? physics.moveWithCollision(cam.position, kv) : kv;
+        cam.position.add(mv);
+        controls.target.add(mv);
+      }
+      controls.update();
+      // 轨道防穿模：拉回 + 双端离地（在 controls.update 之后执行，下一帧生效）
+      if (physics?.enabled) physics.clampOrbit(cam, controls.target, controls.minDistance);
+    } else {
+      // walk：滑墙 + 地形跟随 + 台阶限制
+      if (kv) {
+        if (physics?.enabled) {
+          const mv = physics.moveWithCollision(cam.position, kv);
+          const prevX = cam.position.x, prevZ = cam.position.z;
+          cam.position.add(mv);
+          const sy = physics.surfaceY(cam.position.x, cam.position.z, cam.position.y + 2);
+          const rise = sy - (cam.position.y - physics.eyeHeight);
+          if (rise > physics.stepHeight) {
+            cam.position.x = prevX; cam.position.z = prevZ;   // 台阶过高：放弃水平移动
+          } else {
+            const targetY = sy + physics.eyeHeight;
+            cam.position.y += (targetY - cam.position.y) * Math.min(1, dt * 12);
+          }
+        } else {
+          cam.position.add(kv);
+        }
+      }
       cam.rotation.set(0, 0, 0);
       cam.rotateY(walk.yaw);
       cam.rotateX(walk.pitch);

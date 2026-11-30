@@ -101,6 +101,7 @@ function buildInkLandscape(seed, params, nodes) {
     mist.rotation.x = -Math.PI / 2;
     mist.position.set(0, 0.55, -(6.6 + i * 4.2));
     mist.name = `mist-${i}`;
+    mist.userData.noCollide = true;   // 装饰性雾气不参与碰撞
     group.add(mist);
   }
 

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { loadManifest } from './manifest.js';
 import { verifyWorldAssets } from './verify.js';
 import { buildScene } from './scene.js';
+import { createPhysics } from './physics.js';
 import { createCameraRig } from './camera.js';
 import { bindInteractions } from './interactions.js';
 import { createComposer } from './ink.js';
@@ -25,7 +26,8 @@ try {
   document.getElementById('app').appendChild(renderer.domElement);
 
   const { scene, nodes, root, animations } = await buildScene(manifest, baseDir);
-  const rig = createCameraRig(manifest.scene, renderer.domElement);
+  const physics = createPhysics({ scene, cfg: manifest.scene.physics });
+  const rig = createCameraRig(manifest.scene, renderer.domElement, physics);
   const composer = createComposer(renderer, scene, rig.camera, manifest.scene.render.style);
   composer.resize(innerWidth, innerHeight);
 
