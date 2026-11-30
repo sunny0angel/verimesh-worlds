@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { resolveUrl } from './manifest.js';
 
-const GS3D_URL = 'https://esm.sh/@mkkellogg/gaussian-splats-3d@0.4.7?external=three';
+const GS3D_URL = '@mkkellogg/gaussian-splats-3d';   // 自托管（vendor/），importmap 钉定 three 实例
 
 // —— 确定性随机（mulberry32）——
 function mulberry32(seed) {

@@ -4,7 +4,7 @@
 // WASM 经 CDN 动态加载，仅在 manifest 声明 engine:"rapier" 时加载。
 import * as THREE from 'three';
 
-const RAPIER_URL = 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/+esm';
+const RAPIER_URL = '@dimforge/rapier3d-compat';   // 自托管（vendor/），零外部依赖
 
 export async function createRapierPhysics({ scene, cfg, playerCfg, propsCfg, spawn }) {
   const mod = await import(RAPIER_URL);
