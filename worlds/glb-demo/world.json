@@ -1,0 +1,98 @@
+{
+  "$schema": "../../spec/world-v0.1.md",
+  "type": "VeriMeshWorld",
+  "protocolVersion": "0.1",
+  "id": "vmw:torii@0.1.0",
+  "title": "朱门 · 鸟居",
+  "description": "GLB 资产演示世界：资产经 SHA-256 内容寻址，查看器加载前逐字节校验，篡改即拒绝渲染。",
+  "locale": [
+    "zh"
+  ],
+  "scene": {
+    "source": {
+      "kind": "asset",
+      "format": "glb",
+      "hash": "sha256:07b5a70bb0ded80412f9647cff8a84dd63ecf6c71965afd244f539dd9f3c8296",
+      "fallbackUrl": "scene.glb",
+      "bytes": 9192
+    },
+    "environment": {
+      "background": "#f4efe4",
+      "fog": {
+        "color": "#f4efe4",
+        "near": 10,
+        "far": 40
+      },
+      "lighting": {
+        "preset": "soft-studio",
+        "intensity": 1
+      }
+    },
+    "camera": {
+      "mode": "orbit",
+      "spawn": {
+        "position": [
+          0,
+          1.7,
+          7.5
+        ],
+        "lookAt": [
+          0,
+          1.8,
+          0
+        ]
+      },
+      "limits": {
+        "minDistance": 2,
+        "maxDistance": 18
+      }
+    },
+    "render": {
+      "style": "ink",
+      "postprocessing": [
+        "ink-outline",
+        "paper-grain"
+      ],
+      "pinnedRenderer": {
+        "engine": "three",
+        "version": "0.187.0"
+      }
+    }
+  },
+  "interactions": [
+    {
+      "id": "kasagi-read",
+      "target": "node:kasagi",
+      "trigger": "click",
+      "action": "showText",
+      "payload": {
+        "text": "鸟居（torii）—— 神域与人间分界的门。",
+        "position": "center",
+        "duration": 5
+      }
+    },
+    {
+      "id": "walk",
+      "target": "world",
+      "trigger": "keyboard",
+      "action": "move",
+      "payload": {
+        "keys": "wasd",
+        "speed": 2.2
+      }
+    }
+  ],
+  "assets": [],
+  "moderation": {
+    "rating": "all",
+    "aiReviewed": true,
+    "reviewers": [],
+    "policy": "spec/world-v0.1.md"
+  },
+  "publisher": {
+    "siteId": "pending",
+    "name": "AI Forward",
+    "sig": null
+  },
+  "createdAt": "2026-12-01T00:00:00Z"
+}

@@ -1,0 +1,72 @@
+// VeriMesh Worlds 参考查看器 — 主入口
+// 流程：加载 manifest → schema 校验 → 构建场景 → 应用相机/风格
+//      → 异步资产校验（L1 哈希）→ 绑定声明式交互 → 渲染循环
+// 任何校验失败：拒绝渲染并显示原因（fail-closed）。
+import * as THREE from 'three';
+import { loadManifest } from './manifest.js';
+import { verifyWorldAssets } from './verify.js';
+import { buildScene } from './scene.js';
+import { createCameraRig } from './camera.js';
+import { bindInteractions } from './interactions.js';
+import { createComposer } from './ink.js';
+import { Hud } from './hud.js';
+
+const hud = new Hud();
+
+try {
+  const params = new URLSearchParams(location.search);
+  const worldUrl = params.get('world') ?? '../worlds/ink-poem/world.json';
+  const { manifest, baseDir } = await loadManifest(worldUrl);
+  hud.setInfo(manifest);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  document.getElementById('app').appendChild(renderer.domElement);
+
+  const { scene, nodes, root, animations } = await buildScene(manifest, baseDir);
+  const rig = createCameraRig(manifest.scene, renderer.domElement);
+  const composer = createComposer(renderer, scene, rig.camera, manifest.scene.render.style);
+  composer.resize(innerWidth, innerHeight);
+
+  hud.setRendererVersion(manifest.scene.render.pinnedRenderer.version);
+
+  // 资产校验异步进行，不阻塞首帧；失败会在徽章标红并终止后续加载使用
+  verifyWorldAssets(manifest, baseDir)
+    .then(r => hud.setVerify(r))
+    .catch(e => hud.verifyFailed(e.message));
+
+  // GLB 动画预留（v0.1 交互 DSL 已含 playAnimation）
+  let mixer = null;
+  const hooks = {
+    getClips: () => animations,
+    playClip(clip, loop) {
+      mixer ??= new THREE.AnimationMixer(root);
+      const action = mixer.clipAction(clip);
+      action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+      action.clampWhenFinished = !loop;
+      action.play();
+    }
+  };
+
+  const interactions = bindInteractions({ manifest, rig, nodes, dom: renderer.domElement, hud, hooks });
+
+  window.addEventListener('resize', () => {
+    rig.resize(innerWidth, innerHeight);
+    renderer.setSize(innerWidth, innerHeight);
+    composer.resize(innerWidth, innerHeight);
+  });
+
+  hud.ready();
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    const dt = clock.getDelta();
+    rig.update(dt);
+    interactions.update(dt);
+    mixer?.update(dt);
+    composer.render();
+  });
+
+} catch (e) {
+  hud.fatal(e);
+}

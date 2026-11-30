@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VeriMesh Worlds · 参考查看器</title>
+<style>
+  :root { --paper:#f4efe4; --ink:#2b2825; --seal:#b73a2e; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:var(--paper); color:var(--ink); font-family:"Songti SC","Noto Serif SC","Hiragino Mincho ProN",serif; }
+  #app { position:fixed; inset:0; }
+  canvas { display:block; }
+  .hud { position:fixed; z-index:10; pointer-events:none; }
+  #badge { top:16px; left:16px; background:rgba(244,239,228,.9); border:1px solid rgba(43,40,37,.28); border-radius:6px; padding:10px 14px; font-size:12px; line-height:1.8; max-width:360px; }
+  #badge .ok { color:#3a6b3a; font-weight:700; }
+  #badge .warn { color:#8a5a1a; font-weight:700; }
+  #badge .fail { color:#a03030; font-weight:700; }
+  #badge .dim { opacity:.65; }
+  #hint { bottom:14px; left:50%; transform:translateX(-50%); font-size:12px; opacity:.75; background:rgba(244,239,228,.75); padding:4px 14px; border-radius:999px; white-space:nowrap; }
+  #toast { left:50%; top:16%; transform:translateX(-50%); background:rgba(244,239,228,.96); border:1.5px solid var(--seal); padding:16px 26px; font-size:15px; letter-spacing:.06em; border-radius:4px; opacity:0; transition:opacity .35s; max-width:72vw; text-align:center; line-height:1.7; }
+  #toast.show { opacity:1; }
+  #error { top:0; left:0; right:0; background:#a03030; color:#fff; padding:10px 18px; font-size:13px; font-family:ui-monospace,SFMono-Regular,monospace; white-space:pre-wrap; max-height:60%; overflow:auto; }
+  #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:20; background:var(--paper); font-size:14px; letter-spacing:.4em; opacity:.85; }
+  .hidden { display:none !important; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="loading">正在再现世界 …</div>
+  <div id="error" class="hud hidden"></div>
+  <div id="badge" class="hud"></div>
+  <div id="hint" class="hud">拖拽旋转 · 滚轮缩放 · 点击场景元素 · WASD 移动</div>
+  <div id="toast" class="hud"></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

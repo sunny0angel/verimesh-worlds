@@ -1,0 +1,68 @@
+{
+  "$schema": "../../spec/world-v0.1.md",
+  "type": "VeriMeshWorld",
+  "protocolVersion": "0.1",
+  "id": "vmw:ink-poem@0.1.0",
+  "title": "墨境 · 行路有光",
+  "description": "程序化生成的水墨山景演示世界。零外部资产——仅凭 seed 与参数，任何设备都能复现同一个场景。",
+  "locale": ["zh"],
+  "scene": {
+    "source": {
+      "kind": "procedural",
+      "generator": "ink-landscape",
+      "seed": 42,
+      "params": { "ridges": 3, "sealText": "行路有光" }
+    },
+    "environment": {
+      "background": "#f4efe4",
+      "fog": { "color": "#f4efe4", "near": 8, "far": 32 },
+      "lighting": { "preset": "soft-studio", "intensity": 1.0 }
+    },
+    "camera": {
+      "mode": "orbit",
+      "spawn": { "position": [0, 1.7, 5], "lookAt": [0, 1, 0] },
+      "limits": { "minDistance": 1.5, "maxDistance": 14 }
+    },
+    "render": {
+      "style": "ink",
+      "postprocessing": ["ink-outline", "paper-grain"],
+      "pinnedRenderer": { "engine": "three", "version": "0.187.0" }
+    }
+  },
+  "interactions": [
+    {
+      "id": "seal-read",
+      "target": "node:seal",
+      "trigger": "click",
+      "action": "showText",
+      "payload": { "text": "行路有光 —— 愿你的路途也有光。", "position": "center", "duration": 5 }
+    },
+    {
+      "id": "walk",
+      "target": "world",
+      "trigger": "keyboard",
+      "action": "move",
+      "payload": { "keys": "wasd", "speed": 2.2 }
+    },
+    {
+      "id": "view-mountain",
+      "target": "node:mountain",
+      "trigger": "click",
+      "action": "moveCamera",
+      "payload": { "to": [0, 2.2, 6.5], "duration": 1.4 }
+    }
+  ],
+  "assets": [],
+  "moderation": {
+    "rating": "all",
+    "aiReviewed": true,
+    "reviewers": [],
+    "policy": "spec/world-v0.1.md"
+  },
+  "publisher": {
+    "siteId": "pending",
+    "name": "AI Forward",
+    "sig": null
+  },
+  "createdAt": "2026-12-01T00:00:00Z"
+}

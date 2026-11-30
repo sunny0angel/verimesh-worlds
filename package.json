@@ -1,0 +1,12 @@
+{
+  "name": "verimesh-worlds",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "VeriMesh Worlds v0.1 — verifiable, reproducible 3D worlds in the browser (World Manifest + reference viewer)",
+  "scripts": {
+    "make-glb": "node scripts/make-glb.mjs",
+    "hash": "node scripts/hash.mjs",
+    "verify": "node scripts/verify.mjs worlds/ink-poem/world.json worlds/glb-demo/world.json"
+  },
+  "license": "MIT"
+}
