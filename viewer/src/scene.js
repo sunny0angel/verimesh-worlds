@@ -195,7 +195,7 @@ async function buildLayer(src, baseDir, nodes) {
     await dropIn.addSplatScene(resolveUrl(baseDir, src.fallbackUrl), {
       showLoadingUI: false,
       progressiveBuild: false,
-      format: 'splat'
+      format: GS3D.SceneFormat.Splat     // 数字枚举！字符串会绕过格式检测导致 "File format not supported"
     });
     return { object3d: dropIn, animations: [] };
   }
