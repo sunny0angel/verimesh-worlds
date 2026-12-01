@@ -15,6 +15,8 @@ export class Hud {
 
   setHint(text) { if (this.hintEl) this.hintEl.textContent = text; }
 
+  setLoading(text) { if (this.loadingEl) this.loadingEl.textContent = text; }
+
   ready() { this.loadingEl.classList.add('hidden'); }
 
   setInfo(m) {

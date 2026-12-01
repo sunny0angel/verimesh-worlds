@@ -6,8 +6,8 @@ import * as THREE from 'three';
 
 const RAPIER_URL = '@dimforge/rapier3d-compat';   // 自托管（vendor/），零外部依赖
 
-export async function createRapierPhysics({ scene, cfg, playerCfg, propsCfg, spawn }) {
-  const mod = await import(RAPIER_URL);
+export async function createRapierPhysics({ scene, cfg, playerCfg, propsCfg, spawn, rapierModule = null }) {
+  const mod = rapierModule ?? await import(RAPIER_URL);
   const RAPIER = mod.default ?? mod;
   await RAPIER.init();
 
