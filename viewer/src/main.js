@@ -27,7 +27,7 @@ try {
   renderer.setSize(innerWidth, innerHeight);
   document.getElementById('app').appendChild(renderer.domElement);
 
-  const { scene, nodes, root, animations } = await buildScene(manifest, baseDir);
+  const { scene, nodes, root, animations, splatReadies = [] } = await buildScene(manifest, baseDir);
 
   // —— 物理引擎选择 ——
   //   builtin：射线碰撞（滑墙/地形跟随/轨道拉回），零加载成本
@@ -76,6 +76,12 @@ try {
   };
 
   const interactions = bindInteractions({ manifest, rig, nodes, dom: renderer.domElement, hud, hooks });
+
+  // 泼溅层后台加载：渲染循环已启动，DropInViewer 内部管线随之推进
+  for (const p of splatReadies) {
+    p.then(() => hud.toast('泼溅资产已加载 ✓', 'bottom', 3))
+     .catch(e => hud.verifyFailed('泼溅加载失败：' + (e?.message ?? e)));
+  }
 
   window.addEventListener('resize', () => {
     rig.resize(innerWidth, innerHeight);

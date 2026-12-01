@@ -192,12 +192,15 @@ async function buildLayer(src, baseDir, nodes) {
     const GS3D = await import(GS3D_URL);
     const dropIn = new GS3D.DropInViewer({ gpuAcceleratedSort: false, sharedMemoryForWorkers: false });
     dropIn.userData.noCollide = true;    // 泼溅网格不参与射线碰撞（碰撞走 layers[].collider）
-    await dropIn.addSplatScene(resolveUrl(baseDir, src.fallbackUrl), {
+    // 关键：不 await。DropInViewer 的内部管线由渲染循环驱动
+    //（onBeforeRender → viewer.update），若在进渲染循环前 await 会死锁：
+    // 它在等渲染，渲染在等它 → 加载屏永不消失。
+    const ready = dropIn.addSplatScene(resolveUrl(baseDir, src.fallbackUrl), {
       showLoadingUI: false,
       progressiveBuild: false,
       format: GS3D.SceneFormat.Splat     // 数字枚举！字符串会绕过格式检测导致 "File format not supported"
     });
-    return { object3d: dropIn, animations: [] };
+    return { object3d: dropIn, animations: [], splatReady: ready };
   }
   throw new Error(`未知场景来源 kind: ${src.kind}`);
 }
@@ -207,14 +210,16 @@ export async function buildScene(manifest, baseDir) {
   const nodes = new Map();
   const sources = Array.isArray(manifest.scene.layers) ? manifest.scene.layers : [manifest.scene.source];
   let root = null, animations = [];
+  const splatReadies = [];
 
   for (const src of sources) {
     const layer = await buildLayer(src, baseDir, nodes);
     scene.add(layer.object3d);
+    if (layer.splatReady) splatReadies.push(layer.splatReady);
     if (src.kind === 'asset') { root = layer.object3d; animations = layer.animations; }
     else if (!root) root = layer.object3d;
   }
 
   applyEnvironment(scene, manifest.scene.environment);
-  return { scene, nodes, root, animations };
+  return { scene, nodes, root, animations, splatReadies };
 }
